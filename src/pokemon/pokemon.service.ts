@@ -4,6 +4,7 @@ import { UpdatePokemonDto } from './dto/update-pokemon.dto';
 import { isValidObjectId, Model } from 'mongoose';
 import { Pokemon } from './entities/pokemon.entity';
 import { InjectModel } from '@nestjs/mongoose';
+import { PaginationDto } from 'src/common/DTO/pagination.dto';
 
 @Injectable()
 export class PokemonService {
@@ -25,9 +26,13 @@ export class PokemonService {
     
   }
 
-  async findAll() {
-   const pokemons = await this.pokemonModel.find();
-   return pokemons;
+  async findAll(paginationDto: PaginationDto) {
+    const { limit = 10, offset = 0 } = paginationDto;
+
+    return await this.pokemonModel.find()
+    .limit(limit)
+    .skip(offset)
+    .sort({ numero: 1 })
   }
 
    async findOne(id: string) {
@@ -70,5 +75,8 @@ export class PokemonService {
       throw new BadRequestException(`Pokemon not found with id: ${id}`);
     }
     return pokemon;
+  }
+  async removeAll() {
+    await this.pokemonModel.deleteMany({});
   }
 }

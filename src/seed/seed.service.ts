@@ -1,19 +1,28 @@
 import { Injectable } from '@nestjs/common';
-import axios, { AxiosInstance } from 'axios';
-import { Axios } from 'axios';
 import { Pokemon } from './interfaces/PokemonInterfaces';
+import { PokemonService } from 'src/pokemon/pokemon.service';
+import { HttpAdapterImplementation } from 'src/common/adapters/http-adapter';
 
 
 @Injectable()
 export class SeedService {
-private readonly axios: AxiosInstance = axios;
+private readonly pokemonService: PokemonService;
+  constructor(pokemonService: PokemonService, private readonly httpAdapter:HttpAdapterImplementation) {
+    this.pokemonService = pokemonService;
+    this.httpAdapter = httpAdapter;
+
+  }
   async executeSeed() {
-    const { data } =  await this.axios.get<Pokemon>('https://pokeapi.co/api/v2/pokemon?limit=10');
-    const pokemons = data.results.map( ({ name, url }) => {
+    await this.pokemonService.removeAll();
+    const data = await this.httpAdapter.get<Pokemon>('https://pokeapi.co/api/v2/pokemon?limit=650');
+    const pokemons = data.results.map( async ({ name, url }) => {
       const segments = url.split('/');
       const numero: number = +segments[segments.length - 2];
-      return { name: name.toUpperCase(), numero }
+      await  this.pokemonService.create({
+        name: name.toUpperCase(),
+        numero
+      });
     } );
-    return pokemons;
+    return "seed execute";
   }
 }
